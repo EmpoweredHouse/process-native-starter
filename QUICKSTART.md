@@ -4,12 +4,12 @@
 
 | Tool | Minimum Version | Install |
 |------|----------------|---------|
-| Elixir | 1.17+ | `brew install elixir` |
-| Erlang/OTP | 27+ | (installed with Elixir) |
-| PostgreSQL | 15+ | `brew install postgresql@17` |
+| Elixir | 1.18+ | `brew install elixir` |
+| Erlang/OTP | 28+ | (installed with Elixir) |
+| PostgreSQL | 18+ | `brew install postgresql@18` |
 | Git | 2.0+ | `brew install git` |
-| Node.js | 20+ | `brew install node` |
-| npm | 9+ | (installed with Node.js) |
+| Node.js | 24+ | `brew install node` |
+| npm | 10+ | (installed with Node.js) |
 | Bun | 1.1+ | `curl -fsSL https://bun.sh/install \| bash` |
 
 ## Bootstrap a New Project
@@ -18,6 +18,7 @@
 # Install the starter CLI
 bun install
 bun run build
+bun link        # makes `pns` available on PATH
 
 # Bootstrap a new Process Native project
 pns init \

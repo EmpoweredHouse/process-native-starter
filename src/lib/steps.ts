@@ -51,9 +51,14 @@ export async function step2GeneratePhoenix(ctx: StepContext): Promise<void> {
     { cwd: parentDir, stdio: "inherit" }
   );
 
-  // Rename if needed (phx.new creates dir with otp_app name)
-  const generatedDir = path.join(parentDir, ctx.vars.__OTP_APP__);
-  if (generatedDir !== ctx.targetDir && fs.existsSync(generatedDir)) {
+  // phx.new --umbrella creates `<otp_app>_umbrella/`, not `<otp_app>/`
+  const generatedDir = path.join(parentDir, `${ctx.vars.__OTP_APP__}_umbrella`);
+  if (!fs.existsSync(generatedDir)) {
+    throw new Error(
+      `Phoenix generator did not create expected directory: ${generatedDir}`
+    );
+  }
+  if (generatedDir !== ctx.targetDir) {
     fs.renameSync(generatedDir, ctx.targetDir);
   }
 

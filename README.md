@@ -19,6 +19,7 @@ TypeScript CLI (`pns`) that bootstraps new Process Native projects with AppUnite
 ```bash
 bun install
 bun run build
+bun link        # makes `pns` available on PATH
 
 pns init \
   --project-slug my-app \
