@@ -46,8 +46,10 @@ export async function step2GeneratePhoenix(ctx: StepContext): Promise<void> {
   const parentDir = path.dirname(ctx.targetDir);
   const dirName = path.basename(ctx.targetDir);
 
+  // --install accepts the "Fetch and install dependencies?" prompt up front
+  // so `pns init` runs end-to-end without blocking on TTY input.
   run(
-    `mix phx.new ${ctx.vars.__OTP_APP__} --umbrella --database postgres`,
+    `mix phx.new ${ctx.vars.__OTP_APP__} --umbrella --database postgres --install`,
     { cwd: parentDir, stdio: "inherit" }
   );
 
@@ -75,7 +77,12 @@ export async function step3InitGsd(ctx: StepContext): Promise<void> {
 // Step 4: Initialize Accrete
 export async function step4InitAccrete(ctx: StepContext): Promise<void> {
   log.step(4, TOTAL_STEPS, "Initializing Accrete decision records...");
-  run("npx accrete init", { cwd: ctx.targetDir, stdio: "inherit" });
+  // accrete is not published to npm — the registry name is a stale placeholder.
+  // Pull the CLI from the canonical GitHub source instead.
+  run("npx -y github:appunite/accrete init", {
+    cwd: ctx.targetDir,
+    stdio: "inherit",
+  });
   log.success("Accrete initialized");
 }
 
@@ -90,8 +97,10 @@ export async function step5InstallSkills(ctx: StepContext): Promise<void> {
     "https://github.com/sickn33/antigravity-awesome-skills --skill elixir-pro",
   ];
 
+  // -y skips the interactive agent picker. Without it, non-TTY invocations
+  // (CI, smoke tests) silently fall through without installing anything.
   for (const skill of skills) {
-    run(`npx skills add ${skill}`, { cwd: ctx.targetDir, stdio: "inherit" });
+    run(`npx skills add ${skill} -y`, { cwd: ctx.targetDir, stdio: "inherit" });
     log.success(`Installed skill: ${skill.split(" --skill ")[1]}`);
   }
 }
@@ -176,19 +185,28 @@ export async function step9StandardizeBun(ctx: StepContext): Promise<void> {
     "assets"
   );
 
-  if (fs.existsSync(assetsDir)) {
-    const lockFile = path.join(assetsDir, "package-lock.json");
-    if (fs.existsSync(lockFile)) {
-      fs.unlinkSync(lockFile);
-      log.info("Removed package-lock.json in favor of bun.lockb");
-    }
-    run("bun install", { cwd: assetsDir, stdio: "inherit" });
-    log.success("Bun install completed in assets directory");
-  } else {
+  if (!fs.existsSync(assetsDir)) {
     log.warn(
       `Assets directory not found at ${assetsDir}, skipping bun install`
     );
+    return;
   }
+
+  // Phoenix 1.7+ ships assets/ without a package.json — esbuild/tailwind are
+  // managed via Hex packages instead of npm. Nothing for Bun to install.
+  const pkgJson = path.join(assetsDir, "package.json");
+  if (!fs.existsSync(pkgJson)) {
+    log.info("No assets/package.json (Phoenix 1.7+ default), skipping bun install");
+    return;
+  }
+
+  const lockFile = path.join(assetsDir, "package-lock.json");
+  if (fs.existsSync(lockFile)) {
+    fs.unlinkSync(lockFile);
+    log.info("Removed package-lock.json in favor of bun.lockb");
+  }
+  run("bun install", { cwd: assetsDir, stdio: "inherit" });
+  log.success("Bun install completed in assets directory");
 }
 
 // Step 10: Initial git commit

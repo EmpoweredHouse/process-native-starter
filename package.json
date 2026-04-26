@@ -5,7 +5,10 @@
   "bin": { "pns": "./dist/index.js" },
   "scripts": {
     "build": "bun build src/index.ts --outdir dist --target node",
-    "dev": "bun run src/index.ts"
+    "dev": "bun run src/index.ts",
+    "smoke": "scripts/smoke.sh",
+    "test:e2e": "bun test tests/e2e/",
+    "test:e2e:bare": "SMOKE_DISCO_DIR=skip bun test tests/e2e/environment.test.ts tests/e2e/harness-structure.test.ts tests/e2e/hygiene.test.ts"
   },
   "dependencies": {
     "commander": "^13.0.0",
