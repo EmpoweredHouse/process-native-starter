@@ -38,6 +38,12 @@ jobs:
           otp-version: "28.0"
           elixir-version: "1.19.0"
 
+      - name: Install Phoenix installer
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+          mix archive.install hex phx_new --force
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
