@@ -1,0 +1,13 @@
+[
+  exit: true,
+  format: "txt",
+  ignore_files: [],
+  ignore: [],
+  out: nil,
+  private: false,
+  router: "apps/__OTP_APP_WEB__/lib/__OTP_APP_WEB__/router.ex",
+  skip: false,
+  threshold: :medium,
+  verbose: false,
+  version: false
+]

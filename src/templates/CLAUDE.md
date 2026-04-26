@@ -1,0 +1,3 @@
+# __PRODUCT_NAME__
+
+@AGENTS.md

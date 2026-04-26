@@ -1,0 +1,3 @@
+[submodule "docs/Process Native Software Blueprint"]
+	path = docs/Process Native Software Blueprint
+	url = git@github.com:appunite/appunite-process-native-software.git

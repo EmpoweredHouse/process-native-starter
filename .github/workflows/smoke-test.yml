@@ -1,0 +1,136 @@
+name: Smoke Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    name: Bootstrap Smoke Test
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_app_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Elixir/OTP
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28.0"
+          elixir-version: "1.19.0"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install starter dependencies
+        run: bun install
+
+      - name: Build CLI
+        run: bun run build
+
+      - name: Verify seed files exist
+        run: |
+          for f in foundation-prompt.md project-structure.md roadmap-structure.md \
+                   requirements-structure.md state-template.md config.json \
+                   architecture-structure.md stack-structure.md pitfalls-structure.md; do
+            test -f "seed/$f" || (echo "Missing seed/$f" && exit 1)
+          done
+          echo "All 9 seed files present"
+
+      - name: Bootstrap test project
+        run: |
+          node dist/index.js init \
+            --project-slug test-app \
+            --otp-app test_app \
+            --module-name TestApp \
+            --product-name "Test App" \
+            --client-name "Smoke Test" \
+            --target-dir ./test-app
+
+      - name: Verify compilation
+        run: |
+          cd test-app
+          mix deps.get
+          mix compile
+        env:
+          MIX_ENV: dev
+
+      - name: Verify harness validation
+        run: |
+          cd test-app
+          node ../dist/index.js validate
+
+      - name: Verify GSD ready
+        run: |
+          test -f test-app/.planning/config.json || (echo "Missing .planning/config.json" && exit 1)
+          echo "GSD config present"
+
+      - name: Verify template substitution
+        run: |
+          grep -q "Test App" test-app/AGENTS.md || (echo "AGENTS.md missing 'Test App'" && exit 1)
+          ! grep -q "__PRODUCT_NAME__" test-app/AGENTS.md || (echo "AGENTS.md still has __PRODUCT_NAME__" && exit 1)
+          echo "Template substitution verified"
+
+      - name: Verify tech templates
+        run: |
+          test -f test-app/.ai/reference/tech/HARNESS-ARCHITECTURE.md || (echo "Missing HARNESS-ARCHITECTURE.md" && exit 1)
+          test -f test-app/.ai/reference/tech/FRONTEND-TESTING-STRATEGY.md || (echo "Missing FRONTEND-TESTING-STRATEGY.md" && exit 1)
+          echo "Tech templates present"
+
+      - name: Hygiene check
+        run: |
+          FOUND=0
+          grep -r "REH-MED" src/templates/ seed/ && FOUND=1 || true
+          grep -r "clinic_native" src/templates/ seed/ && FOUND=1 || true
+          grep -r "/Users/" src/templates/ seed/ && FOUND=1 || true
+          if [ "$FOUND" -eq 1 ]; then
+            echo "Hygiene check failed: found hardcoded references"
+            exit 1
+          fi
+          echo "Hygiene check passed"
+
+      - name: Test discovery seeding
+        run: |
+          mkdir -p sample-discovery
+          echo "# Domain Model" > sample-discovery/domain-model.md
+          echo "# Gap Analysis" > sample-discovery/gap-analysis.md
+          echo "# Integration Map" > sample-discovery/integration-map.md
+          echo "# Product Backlog" > sample-discovery/product-backlog.md
+          echo "# Milestone Plan" > sample-discovery/milestone-plan.md
+
+          node dist/index.js init \
+            --project-slug test-disco \
+            --otp-app test_disco \
+            --module-name TestDisco \
+            --product-name "Test Disco" \
+            --client-name "Disco Client" \
+            --discovery-dir ./sample-discovery/ \
+            --target-dir ./test-disco
+
+          test -f test-disco/.ai/reference/domain/DOMAIN-DISCOVERY.md || (echo "Missing DOMAIN-DISCOVERY.md" && exit 1)
+          test -f test-disco/.ai/reference/domain/GAP-ANALYSIS.md || (echo "Missing GAP-ANALYSIS.md" && exit 1)
+          test -f test-disco/.ai/reference/tech/INTEGRATION-MAP.md || (echo "Missing INTEGRATION-MAP.md" && exit 1)
+          echo "Discovery seeding verified"
