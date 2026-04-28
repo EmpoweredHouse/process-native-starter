@@ -49,6 +49,11 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Configure git identity
+        run: |
+          git config --global user.email "smoke-test@example.com"
+          git config --global user.name "Smoke Test"
+
       - name: Install starter dependencies
         run: bun install
 
