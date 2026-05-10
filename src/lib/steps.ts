@@ -105,9 +105,24 @@ export async function step5InstallSkills(ctx: StepContext): Promise<void> {
   }
 }
 
+// Files at the umbrella root that the harness owns. Phoenix 1.8+ ships its
+// own AGENTS.md; the overlay's "skip if exists" rule would leave Phoenix's
+// generic version in place and drop our task-routing harness on the floor.
+// Remove them before overlay so step 6 can plant the harness contract.
+const HARNESS_OWNED_ROOT_FILES = ["AGENTS.md", "CLAUDE.md", "QUICKSTART.md"];
+
 // Step 6: Overlay Process Native harness
 export async function step6OverlayHarness(ctx: StepContext): Promise<void> {
   log.step(6, TOTAL_STEPS, "Overlaying Process Native harness...");
+
+  for (const name of HARNESS_OWNED_ROOT_FILES) {
+    const upstream = path.join(ctx.targetDir, name);
+    if (fs.existsSync(upstream)) {
+      fs.rmSync(upstream);
+      log.info(`Replacing upstream ${name} with harness version`);
+    }
+  }
+
   overlayTemplates(ctx.templateDir, ctx.targetDir, ctx.vars);
 
   // Copy seed files to .planning/
