@@ -7,6 +7,7 @@ interface Prerequisite {
   versionFlag: string;
   minVersion: string;
   extract: (output: string) => string;
+  installHint?: string;
 }
 
 const PREREQUISITES: Prerequisite[] = [
@@ -26,6 +27,17 @@ const PREREQUISITES: Prerequisite[] = [
     versionFlag: "-eval 'io:format(\"~s\", [erlang:system_info(otp_release)]), halt().' -noshell",
     minVersion: "27",
     extract: (out) => out.trim(),
+  },
+  {
+    name: "Phoenix installer (phx.new)",
+    command: "mix",
+    versionFlag: "phx.new --version",
+    minVersion: "1.7.0",
+    extract: (out) => {
+      const match = out.match(/(\d+\.\d+\.\d+)/);
+      return match?.[1] ?? "0.0.0";
+    },
+    installHint: "mix archive.install hex phx_new",
   },
   {
     name: "PostgreSQL",
@@ -102,7 +114,8 @@ export function checkPrerequisites(): void {
         log.success(`${prereq.name} ${version}`);
       }
     } catch {
-      log.error(`${prereq.name}: not found (install ${prereq.command})`);
+      const hint = prereq.installHint ?? `install ${prereq.command}`;
+      log.error(`${prereq.name}: not found (${hint})`);
       failures++;
     }
   }

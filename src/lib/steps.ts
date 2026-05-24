@@ -15,6 +15,7 @@ export interface StepContext {
   templateDir: string;
   seedDir: string;
   discoveryDir?: string;
+  foundationPromptPath?: string;
 }
 
 const TOTAL_STEPS = 10;
@@ -147,25 +148,47 @@ export async function step6OverlayHarness(ctx: StepContext): Promise<void> {
   log.success("Process Native harness overlaid");
 }
 
-// Step 7: Seed discovery artifacts (optional)
+// Step 7: Seed discovery artifacts (optional) + foundation prompt placement
 export async function step7SeedDiscovery(ctx: StepContext): Promise<void> {
   log.step(7, TOTAL_STEPS, "Seeding discovery artifacts...");
 
-  if (!ctx.discoveryDir) {
-    log.info("No --discovery-dir provided, skipping");
+  if (!ctx.discoveryDir && !ctx.foundationPromptPath) {
+    log.info("No --discovery-dir or --foundation-prompt provided, skipping");
     return;
   }
 
-  if (!fs.existsSync(ctx.discoveryDir)) {
-    log.warn(`Discovery directory not found: ${ctx.discoveryDir}`);
-    return;
+  let seededCount = 0;
+  let domainSection = "";
+
+  if (ctx.discoveryDir) {
+    if (!fs.existsSync(ctx.discoveryDir)) {
+      log.warn(`Discovery directory not found: ${ctx.discoveryDir}`);
+    } else {
+      const seeded = seedDiscoveryArtifacts(ctx.discoveryDir, ctx.targetDir);
+      seededCount = seeded.length;
+      domainSection = buildDomainContextSection(seeded);
+    }
   }
 
-  const seeded = seedDiscoveryArtifacts(ctx.discoveryDir, ctx.targetDir);
-  const domainSection = buildDomainContextSection(seeded);
-
-  // Append domain context to foundation prompt in seed/
-  if (domainSection) {
+  if (ctx.foundationPromptPath) {
+    // Opt-in: a missing path is an error, not a warning.
+    if (!fs.existsSync(ctx.foundationPromptPath)) {
+      throw new Error(
+        `--foundation-prompt path not found: ${ctx.foundationPromptPath}`
+      );
+    }
+    const custom = fs.readFileSync(ctx.foundationPromptPath, "utf-8");
+    const enriched = domainSection ? custom + domainSection : custom;
+    const destPath = path.join(ctx.targetDir, ".planning", "foundation-prompt.md");
+    fs.mkdirSync(path.dirname(destPath), { recursive: true });
+    fs.writeFileSync(destPath, enriched);
+    log.success(
+      domainSection
+        ? `Wrote enriched custom foundation prompt to .planning/foundation-prompt.md`
+        : `Wrote custom foundation prompt to .planning/foundation-prompt.md`
+    );
+  } else if (domainSection) {
+    // Legacy path: mutate the starter's bundled foundation prompt in place.
     const promptPath = path.join(ctx.seedDir, "foundation-prompt.md");
     if (fs.existsSync(promptPath)) {
       const existing = fs.readFileSync(promptPath, "utf-8");
@@ -174,7 +197,9 @@ export async function step7SeedDiscovery(ctx: StepContext): Promise<void> {
     }
   }
 
-  log.success(`Seeded ${seeded.length} discovery artifact(s)`);
+  if (ctx.discoveryDir) {
+    log.success(`Seeded ${seededCount} discovery artifact(s)`);
+  }
 }
 
 // Step 8: Initialize GSD SDK
