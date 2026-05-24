@@ -19,6 +19,7 @@ TypeScript CLI (`pns`) that bootstraps new Process Native projects with AppUnite
 ```bash
 bun install
 bun run build
+bun link        # makes `pns` available on PATH
 
 pns init \
   --project-slug my-app \
@@ -38,7 +39,7 @@ See [QUICKSTART.md](QUICKSTART.md) for full setup guide including GSD workflow.
 | 1 | Validate prerequisites | `pns` |
 | 2 | Create Phoenix umbrella | `mix phx.new` |
 | 3 | Initialize GSD | `npx get-shit-done-cc@latest` |
-| 4 | Initialize Accrete | `npx accrete init` |
+| 4 | Initialize Accrete | `npx -y github:appunite/accrete init` |
 | 5 | Install community skills | `npx skills add` |
 | 6 | Overlay Process Native harness | `pns` (template substitution) |
 | 7 | Seed discovery artifacts | `pns` (optional `--discovery-dir`) |
@@ -118,3 +119,34 @@ bun install          # Install deps
 bun run dev -- init  # Run CLI in dev mode
 bun run build        # Build for distribution
 ```
+
+## Testing
+
+**Tier 2 — full E2E smoke (~3-5 min, network required):**
+
+```bash
+PNS_E2E=1 bun run smoke      # bootstraps two projects + runs eval suite
+```
+
+The harness:
+1. Verifies prerequisites (`elixir`, `mix`, `bun`, `node`, `git`, `psql`).
+2. Builds the CLI.
+3. Bootstraps `northwind-coffee/` (bare) and `northwind-coffee-disco/`
+   (with `tests/fixtures/discovery-sample/`) into a `mktemp` scratch dir.
+4. Runs `bun test tests/e2e/` against both. Snapshots and restores
+   `seed/foundation-prompt.md` so the run leaves the starter clean.
+
+Artifacts persist under the printed `$SMOKE_DIR` for inspection. Set
+`PNS_E2E_KEEP=0` to clean on success, or `PNS_E2E_BARE_ONLY=1` to skip
+the discovery bootstrap.
+
+**Re-running evals against an existing scratch dir** (no rebootstrap):
+
+```bash
+SMOKE_BARE_DIR=/tmp/pns-smoke-XXXXXX/northwind-coffee \
+SMOKE_DISCO_DIR=/tmp/pns-smoke-XXXXXX/northwind-coffee-disco \
+SMOKE_FOUNDATION_AFTER=/tmp/pns-smoke-XXXXXX/foundation-prompt.after.md \
+bun run test:e2e
+```
+
+Eval coverage is documented in [docs/features/PRD-tier2-smoke-and-eval-suite.md](docs/features/PRD-tier2-smoke-and-eval-suite.md).

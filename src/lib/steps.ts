@@ -46,14 +46,21 @@ export async function step2GeneratePhoenix(ctx: StepContext): Promise<void> {
   const parentDir = path.dirname(ctx.targetDir);
   const dirName = path.basename(ctx.targetDir);
 
+  // --install accepts the "Fetch and install dependencies?" prompt up front
+  // so `pns init` runs end-to-end without blocking on TTY input.
   run(
-    `mix phx.new ${ctx.vars.__OTP_APP__} --umbrella --database postgres`,
+    `mix phx.new ${ctx.vars.__OTP_APP__} --umbrella --database postgres --install`,
     { cwd: parentDir, stdio: "inherit" }
   );
 
-  // Rename if needed (phx.new creates dir with otp_app name)
-  const generatedDir = path.join(parentDir, ctx.vars.__OTP_APP__);
-  if (generatedDir !== ctx.targetDir && fs.existsSync(generatedDir)) {
+  // phx.new --umbrella creates `<otp_app>_umbrella/`, not `<otp_app>/`
+  const generatedDir = path.join(parentDir, `${ctx.vars.__OTP_APP__}_umbrella`);
+  if (!fs.existsSync(generatedDir)) {
+    throw new Error(
+      `Phoenix generator did not create expected directory: ${generatedDir}`
+    );
+  }
+  if (generatedDir !== ctx.targetDir) {
     fs.renameSync(generatedDir, ctx.targetDir);
   }
 
@@ -70,7 +77,12 @@ export async function step3InitGsd(ctx: StepContext): Promise<void> {
 // Step 4: Initialize Accrete
 export async function step4InitAccrete(ctx: StepContext): Promise<void> {
   log.step(4, TOTAL_STEPS, "Initializing Accrete decision records...");
-  run("npx accrete init", { cwd: ctx.targetDir, stdio: "inherit" });
+  // accrete is not published to npm — the registry name is a stale placeholder.
+  // Pull the CLI from the canonical GitHub source instead.
+  run("npx -y github:appunite/accrete init", {
+    cwd: ctx.targetDir,
+    stdio: "inherit",
+  });
   log.success("Accrete initialized");
 }
 
@@ -85,15 +97,32 @@ export async function step5InstallSkills(ctx: StepContext): Promise<void> {
     "https://github.com/sickn33/antigravity-awesome-skills --skill elixir-pro",
   ];
 
+  // -y skips the interactive agent picker. Without it, non-TTY invocations
+  // (CI, smoke tests) silently fall through without installing anything.
   for (const skill of skills) {
-    run(`npx skills add ${skill}`, { cwd: ctx.targetDir, stdio: "inherit" });
+    run(`npx skills add ${skill} -y`, { cwd: ctx.targetDir, stdio: "inherit" });
     log.success(`Installed skill: ${skill.split(" --skill ")[1]}`);
   }
 }
 
+// Files at the umbrella root that the harness owns. Phoenix 1.8+ ships its
+// own AGENTS.md; the overlay's "skip if exists" rule would leave Phoenix's
+// generic version in place and drop our task-routing harness on the floor.
+// Remove them before overlay so step 6 can plant the harness contract.
+const HARNESS_OWNED_ROOT_FILES = ["AGENTS.md", "CLAUDE.md", "QUICKSTART.md"];
+
 // Step 6: Overlay Process Native harness
 export async function step6OverlayHarness(ctx: StepContext): Promise<void> {
   log.step(6, TOTAL_STEPS, "Overlaying Process Native harness...");
+
+  for (const name of HARNESS_OWNED_ROOT_FILES) {
+    const upstream = path.join(ctx.targetDir, name);
+    if (fs.existsSync(upstream)) {
+      fs.rmSync(upstream);
+      log.info(`Replacing upstream ${name} with harness version`);
+    }
+  }
+
   overlayTemplates(ctx.templateDir, ctx.targetDir, ctx.vars);
 
   // Copy seed files to .planning/
@@ -171,19 +200,28 @@ export async function step9StandardizeBun(ctx: StepContext): Promise<void> {
     "assets"
   );
 
-  if (fs.existsSync(assetsDir)) {
-    const lockFile = path.join(assetsDir, "package-lock.json");
-    if (fs.existsSync(lockFile)) {
-      fs.unlinkSync(lockFile);
-      log.info("Removed package-lock.json in favor of bun.lockb");
-    }
-    run("bun install", { cwd: assetsDir, stdio: "inherit" });
-    log.success("Bun install completed in assets directory");
-  } else {
+  if (!fs.existsSync(assetsDir)) {
     log.warn(
       `Assets directory not found at ${assetsDir}, skipping bun install`
     );
+    return;
   }
+
+  // Phoenix 1.7+ ships assets/ without a package.json — esbuild/tailwind are
+  // managed via Hex packages instead of npm. Nothing for Bun to install.
+  const pkgJson = path.join(assetsDir, "package.json");
+  if (!fs.existsSync(pkgJson)) {
+    log.info("No assets/package.json (Phoenix 1.7+ default), skipping bun install");
+    return;
+  }
+
+  const lockFile = path.join(assetsDir, "package-lock.json");
+  if (fs.existsSync(lockFile)) {
+    fs.unlinkSync(lockFile);
+    log.info("Removed package-lock.json in favor of bun.lockb");
+  }
+  run("bun install", { cwd: assetsDir, stdio: "inherit" });
+  log.success("Bun install completed in assets directory");
 }
 
 // Step 10: Initial git commit

@@ -1,0 +1,35 @@
+{
+  "_comment": "Files the harness overlay (step 6) and seed copy (step 6 tail) MUST produce in every generated project. Paths are relative to the project root. Order is alphabetical for diffability. Update when src/templates/ changes.",
+  "harness": [
+    ".ai/AGENTS.md",
+    ".ai/CLAUDE.md",
+    ".ai/README.md",
+    ".ai/lessons.md",
+    ".ai/reference/AGENTS.md",
+    ".ai/reference/design/AGENTS.md",
+    ".ai/reference/domain/AGENTS.md",
+    ".ai/reference/tech/AGENTS.md",
+    ".ai/reference/tech/FRONTEND-TESTING-STRATEGY.md",
+    ".ai/reference/tech/HARNESS-ARCHITECTURE.md",
+    ".claude/skills/review/SKILL.md",
+    ".claude/skills/review/references/checklist.md",
+    ".credo.exs",
+    ".env.default",
+    ".github/workflows/ci.yml",
+    ".github/workflows/e2e.yml",
+    ".sobelow-conf",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "QUICKSTART.md",
+    "coveralls.json",
+    "e2e/package.json",
+    "e2e/playwright.config.ts",
+    "e2e/tests/smoke.spec.ts",
+    "scripts/check-decisions.sh",
+    "scripts/check-deps.sh"
+  ],
+  "planning": [
+    ".planning/STATE.md",
+    ".planning/config.json"
+  ]
+}
