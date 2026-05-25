@@ -31,6 +31,10 @@ export function registerInitCommand(program: Command): void {
     .requiredOption("--client-name <name>", "Client/company name")
     .option("--default-locale <locale>", "Default locale", "pl")
     .option("--discovery-dir <path>", "Path to Phase 2 discovery deliverables")
+    .option(
+      "--foundation-prompt <path>",
+      "Path to a custom foundation prompt (written to <target>/.planning/foundation-prompt.md)"
+    )
     .option("--target-dir <path>", "Target directory (default: ./<project-slug>)")
     .action(async (opts) => {
       log.header("Process Native Starter — pns init");
@@ -68,6 +72,9 @@ export function registerInitCommand(program: Command): void {
         discoveryDir: opts.discoveryDir
           ? path.resolve(opts.discoveryDir)
           : undefined,
+        foundationPromptPath: opts.foundationPrompt
+          ? path.resolve(opts.foundationPrompt)
+          : undefined,
       };
 
       try {
@@ -78,7 +85,10 @@ export function registerInitCommand(program: Command): void {
 
         log.header("Bootstrap complete!");
         log.info(`cd ${targetDir}`);
-        log.info("Next: run 'gsd-sdk init' with the foundation prompt from seed/foundation-prompt.md");
+        const promptHint = ctx.foundationPromptPath
+          ? ".planning/foundation-prompt.md"
+          : "seed/foundation-prompt.md";
+        log.info(`Next: run 'gsd-sdk init' with the foundation prompt from ${promptHint}`);
       } catch (err) {
         log.error(
           `Bootstrap failed: ${err instanceof Error ? err.message : String(err)}`

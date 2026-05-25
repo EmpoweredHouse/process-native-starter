@@ -29,6 +29,8 @@ pns init \
   --client-name "Client Name"
 ```
 
+The command will create a new directory with the name my-app, with apps/my_app and apps/my_app_web directories. 
+
 ### With Discovery Artifacts
 
 If you have Phase 2 (Process Mapping & IT Audit) deliverables:
