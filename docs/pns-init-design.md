@@ -32,7 +32,7 @@ pns init --project-slug … --otp-app … --module-name … --product-name … -
         │
         ├─ 1. checkPrerequisites      (read-only, fails fast)
         ├─ 2. mix phx.new --umbrella  (creates targetDir)
-        ├─ 3. npx get-shit-done-cc    (writes .planning/)
+        ├─ 3. npx @opengsd/get-shit-done-redux (writes .planning/)
         ├─ 4. npx accrete init        (writes Accrete config)
         ├─ 5. npx skills init/add     (installs community skills)
         ├─ 6. overlayTemplates(…)     (layers src/templates/ onto targetDir)
@@ -139,7 +139,7 @@ After this step, `targetDir` exists and contains a standard Phoenix umbrella:
 ### Step 3 — Initialize GSD
 
 ```
-npx get-shit-done-cc@latest
+npx @opengsd/get-shit-done-redux@latest
 ```
 
 Runs in `targetDir`. Writes the Get-Shit-Done planning harness (`.planning/`,

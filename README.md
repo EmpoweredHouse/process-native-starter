@@ -38,7 +38,7 @@ See [QUICKSTART.md](QUICKSTART.md) for full setup guide including GSD workflow.
 |------|--------|------|
 | 1 | Validate prerequisites | `pns` |
 | 2 | Create Phoenix umbrella | `mix phx.new` |
-| 3 | Initialize GSD | `npx get-shit-done-cc@latest` |
+| 3 | Initialize GSD | `npx @opengsd/get-shit-done-redux@latest` |
 | 4 | Initialize Accrete | `npx -y github:appunite/accrete init` |
 | 5 | Install community skills | `npx skills add` |
 | 6 | Overlay Process Native harness | `pns` (template substitution) |
