@@ -1,0 +1,3 @@
+# __MODULE_NAME__
+
+@AGENTS.md

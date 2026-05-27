@@ -72,4 +72,68 @@ describe.skipIf(!bareAvailable())("harness structure (coffee-bare)", () => {
     }
     expect(offenders, `CLAUDE.md violations:\n${offenders.join("\n")}`).toEqual([]);
   });
+
+  // The root AGENTS.md task router promises that backend/frontend guidance lives at
+  // apps/<otp>/AGENTS.md and apps/<otp>_web/AGENTS.md. These tests lock the contract:
+  // the files exist, bridge correctly, identify themselves, and cover the promised topics.
+  describe("per-app AGENTS.md / CLAUDE.md (router contract)", () => {
+    const backendDir = `apps/${BARE.otp}`;
+    const frontendDir = `apps/${BARE.otp}_web`;
+
+    test("root AGENTS.md task router still points at per-app guides", () => {
+      const root = fs.readFileSync(path.join(ctx.root, "AGENTS.md"), "utf-8");
+      expect(root).toContain(`apps/${BARE.otp}/AGENTS.md`);
+      expect(root).toContain(`apps/${BARE.otp}_web/AGENTS.md`);
+    });
+
+    test("backend CLAUDE.md bridges to sibling AGENTS.md and carries module identity", () => {
+      const claude = fs.readFileSync(path.join(ctx.root, backendDir, "CLAUDE.md"), "utf-8");
+      expect(claude).toMatch(/@AGENTS\.md/);
+      expect(claude).toContain(BARE.module);
+    });
+
+    test("frontend CLAUDE.md bridges to sibling AGENTS.md and carries module identity", () => {
+      const claude = fs.readFileSync(path.join(ctx.root, frontendDir, "CLAUDE.md"), "utf-8");
+      expect(claude).toMatch(/@AGENTS\.md/);
+      expect(claude).toContain(`${BARE.module}Web`);
+    });
+
+    test("backend AGENTS.md covers the topics the root router promises", () => {
+      const guide = fs.readFileSync(path.join(ctx.root, backendDir, "AGENTS.md"), "utf-8");
+      // Identity
+      expect(guide).toContain(BARE.module);
+      expect(guide).toContain(BARE.product);
+      // Topics promised by the root task router for the backend app.
+      // Match case-insensitively against headings/section markers so wording can evolve
+      // without false negatives, but the contract stays enforced.
+      const requiredTopics = [
+        /contexts?/i,
+        /schemas?/i,
+        /migrations?/i,
+        /querying|query/i,
+        /testing/i,
+        /error\s+handling/i,
+      ];
+      const missing = requiredTopics.filter((re) => !re.test(guide)).map(String);
+      expect(missing, `backend AGENTS.md missing topics: ${missing.join(", ")}`).toEqual([]);
+    });
+
+    test("frontend AGENTS.md covers the topics the root router promises", () => {
+      const guide = fs.readFileSync(path.join(ctx.root, frontendDir, "AGENTS.md"), "utf-8");
+      // Identity
+      expect(guide).toContain(`${BARE.module}Web`);
+      expect(guide).toContain(BARE.product);
+      // Topics promised by the root task router for the frontend app.
+      const requiredTopics = [
+        /liveview/i,
+        /react/i,
+        /component/i,
+        /hook/i,
+        /i18n|gettext/i,
+        /testing/i,
+      ];
+      const missing = requiredTopics.filter((re) => !re.test(guide)).map(String);
+      expect(missing, `frontend AGENTS.md missing topics: ${missing.join(", ")}`).toEqual([]);
+    });
+  });
 });
