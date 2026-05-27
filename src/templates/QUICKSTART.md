@@ -32,7 +32,7 @@ gsd-sdk init
 # Or: /gsd:new-project
 ```
 
-Use the foundation prompt from `seed/foundation-prompt.md`.
+Use the foundation prompt from `.planning/foundation-prompt.md`.
 
 ### Execute (autonomous: discuss → plan → execute → verify per phase)
 

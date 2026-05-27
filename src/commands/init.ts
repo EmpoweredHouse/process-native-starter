@@ -85,10 +85,7 @@ export function registerInitCommand(program: Command): void {
 
         log.header("Bootstrap complete!");
         log.info(`cd ${targetDir}`);
-        const promptHint = ctx.foundationPromptPath
-          ? ".planning/foundation-prompt.md"
-          : "seed/foundation-prompt.md";
-        log.info(`Next: run 'gsd-sdk init' with the foundation prompt from ${promptHint}`);
+        log.info(`Next: run 'gsd-sdk init' with the foundation prompt from .planning/foundation-prompt.md`);
       } catch (err) {
         log.error(
           `Bootstrap failed: ${err instanceof Error ? err.message : String(err)}`

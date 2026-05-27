@@ -152,11 +152,6 @@ export async function step6OverlayHarness(ctx: StepContext): Promise<void> {
 export async function step7SeedDiscovery(ctx: StepContext): Promise<void> {
   log.step(7, TOTAL_STEPS, "Seeding discovery artifacts...");
 
-  if (!ctx.discoveryDir && !ctx.foundationPromptPath) {
-    log.info("No --discovery-dir or --foundation-prompt provided, skipping");
-    return;
-  }
-
   let seededCount = 0;
   let domainSection = "";
 
@@ -170,30 +165,39 @@ export async function step7SeedDiscovery(ctx: StepContext): Promise<void> {
     }
   }
 
+  // Resolve source of the foundation prompt: custom override or starter default.
+  let sourcePath: string;
+  let sourceLabel: string;
   if (ctx.foundationPromptPath) {
-    // Opt-in: a missing path is an error, not a warning.
     if (!fs.existsSync(ctx.foundationPromptPath)) {
       throw new Error(
         `--foundation-prompt path not found: ${ctx.foundationPromptPath}`
       );
     }
-    const custom = fs.readFileSync(ctx.foundationPromptPath, "utf-8");
-    const enriched = domainSection ? custom + domainSection : custom;
+    sourcePath = ctx.foundationPromptPath;
+    sourceLabel = "custom";
+  } else {
+    sourcePath = path.join(ctx.seedDir, "foundation-prompt.md");
+    sourceLabel = "default";
+  }
+
+  if (fs.existsSync(sourcePath)) {
+    const content = fs.readFileSync(sourcePath, "utf-8");
+    const enriched = domainSection ? content + domainSection : content;
     const destPath = path.join(ctx.targetDir, ".planning", "foundation-prompt.md");
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
     fs.writeFileSync(destPath, enriched);
     log.success(
       domainSection
-        ? `Wrote enriched custom foundation prompt to .planning/foundation-prompt.md`
-        : `Wrote custom foundation prompt to .planning/foundation-prompt.md`
+        ? `Wrote enriched ${sourceLabel} foundation prompt to .planning/foundation-prompt.md`
+        : `Wrote ${sourceLabel} foundation prompt to .planning/foundation-prompt.md`
     );
-  } else if (domainSection) {
-    // Legacy path: mutate the starter's bundled foundation prompt in place.
-    const promptPath = path.join(ctx.seedDir, "foundation-prompt.md");
-    if (fs.existsSync(promptPath)) {
-      const existing = fs.readFileSync(promptPath, "utf-8");
-      fs.writeFileSync(promptPath, existing + domainSection);
-      log.success("Enriched foundation prompt with domain context");
+
+    // Legacy: also mirror discovery enrichment back into the starter's seed
+    // file so existing smoke tests reading SMOKE_FOUNDATION_AFTER keep passing.
+    if (domainSection && !ctx.foundationPromptPath) {
+      const existing = fs.readFileSync(sourcePath, "utf-8");
+      fs.writeFileSync(sourcePath, existing + domainSection);
     }
   }
 
