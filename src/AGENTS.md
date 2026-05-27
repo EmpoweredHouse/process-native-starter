@@ -21,7 +21,7 @@ Steps 1-5 shell out to upstream tools and **must not be reordered**:
 
 1. `step1CheckPrerequisites` — fail fast if `elixir`, `mix`, `bun`, `node`, `git`, `psql` missing.
 2. `step2GeneratePhoenix` — `mix phx.new --umbrella --database postgres --install`. **Quirk:** generator creates `<otp_app>_umbrella/`, step renames to `targetDir`. The `--install` flag is intentional — accepts the deps prompt up front so the run doesn't block on TTY.
-3. `step3InitGsd` — `npx get-shit-done-cc@latest`.
+3. `step3InitGsd` — `npx @opengsd/get-shit-done-redux@latest`.
 4. `step4InitAccrete` — `npx -y github:appunite/accrete init`. **Pulled from GitHub, not npm** — the npm name is a stale placeholder.
 5. `step5InstallSkills` — `npx skills init` then `npx skills add <repo> --skill <name> -y` for each. **The `-y` is load-bearing** — without it, non-TTY invocations (CI, smoke) silently no-op.
 6. `step6OverlayHarness` — calls `overlayTemplates(templateDir, targetDir, vars)` then copies `seed/state-template.md` (with var substitution) and `seed/config.json` to `<target>/.planning/`.

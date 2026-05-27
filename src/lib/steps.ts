@@ -71,7 +71,7 @@ export async function step2GeneratePhoenix(ctx: StepContext): Promise<void> {
 // Step 3: Initialize GSD
 export async function step3InitGsd(ctx: StepContext): Promise<void> {
   log.step(3, TOTAL_STEPS, "Initializing Get Shit Done SDK...");
-  run("npx get-shit-done-cc@latest", { cwd: ctx.targetDir, stdio: "inherit" });
+  run("npx @opengsd/get-shit-done-redux@latest", { cwd: ctx.targetDir, stdio: "inherit" });
   log.success("GSD initialized");
 }
 
