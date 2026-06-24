@@ -4,16 +4,19 @@ Scoped guide for editing the `pns` CLI itself.
 
 ## Layout
 
-- `index.ts` — Commander entry point. Registers `init` and `validate`.
+- `index.ts` — Commander entry point. Registers `init`, `validate`, and `app`.
 - `commands/init.ts` — argument parsing, builds `TemplateVars`, walks `ALL_STEPS`.
-- `commands/validate.ts` — auto-detects repo root by walking up looking for `.ai/`, then runs `lib/validate.ts`.
+- `commands/validate.ts` — resolves repo root via `findRepoRoot`, then runs `lib/validate.ts`.
+- `commands/app.ts` — `pns app add <name>`: plants a new umbrella app's `AGENTS.md`/`CLAUDE.md` from the project's own `.ai/pns/templates/app/<kind>/` and registers it in the root AGENTS.md (Task Router + Umbrella Map rows). Skip-if-exists; never touches existing apps.
 - `lib/steps.ts` — the 10-step bootstrap pipeline (`ALL_STEPS` array, executed in order).
 - `lib/template.ts` — `overlayTemplates` recursive walker + `__KEY__` substitution.
+- `lib/paths.ts` — shared `findRepoRoot` (walk up for `.ai/`), `findStarterRoot` (walk up for `src/templates`+`seed`), `snakeToPascal`.
+- `lib/agents-md.ts` — idempotent root-AGENTS.md editing: `insertTableRow`, `umbrellaMapSection`.
 - `lib/discovery.ts` — Phase 2 artifact seeding into `.ai/reference/`.
 - `lib/prerequisites.ts` — tool version checks (step 1).
-- `lib/validate.ts` — harness structure validator (`@` references, AGENTS.md/CLAUDE.md/lessons.md).
+- `lib/validate.ts` — harness structure validator, 7 passes. Passes 1-5: `@` references, disclosure chains, AGENTS.md/CLAUDE.md structure, lessons.md. Pass 6: `.ai/pns/templates/app/{backend,web}/` exist (backfilled from the bundle under `--fix`). Pass 7: every `apps/*` with a `mix.exs` carries a harness and is listed in the root Umbrella Map.
 - `lib/log.ts` — chalk-coloured output helpers (`log.step`, `log.success`, etc.).
-- `templates/` — files overlaid into generated projects. **Excluded from tsconfig.** Treated as opaque text/binary by `overlayTemplates`.
+- `templates/` — files overlaid into generated projects. **Excluded from tsconfig.** Treated as opaque text/binary by `overlayTemplates`. Includes `.ai/pns/templates/app/{backend,web}/` — the per-app harness templates seeded into every project; **two-tier placeholders**: project-wide values stay `__KEY__` (resolved at init), the new app's own identity uses `{{OTP_APP}}`/`{{MODULE_NAME}}` (kept out of `TemplateVars` so the overlay leaves them for `pns app add`).
 
 ## The 10-step pipeline (`lib/steps.ts`)
 

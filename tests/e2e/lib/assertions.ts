@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { expect } from "bun:test";
 
@@ -126,6 +127,10 @@ export function* walkTextFiles(root: string): IterableIterator<string> {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (SCAN_EXCLUDED_DIRS.has(entry.name)) continue;
+        // .ai/pns/templates holds pns-managed per-app templates that retain
+        // `{{…}}` generator tokens by design — not generated-project content.
+        const rel = path.relative(root, full).split(path.sep).join("/");
+        if (rel === ".ai/pns/templates" || rel.startsWith(".ai/pns/templates/")) continue;
         stack.push(full);
       } else if (entry.isFile()) {
         const ext = path.extname(entry.name).toLowerCase();
@@ -225,4 +230,54 @@ export function assertCommandSucceeds(
 /** Convenience: a typed expect that explains its argument on failure. */
 export function expectExists(absPath: string): void {
   expect(fs.existsSync(absPath), `expected to exist: ${absPath}`).toBe(true);
+}
+
+/**
+ * Run a command and return its exit code and combined output without throwing.
+ * Use when a test needs to assert on a non-zero exit (e.g. validate failures).
+ */
+export function runCommand(
+  cmd: string,
+  opts: { cwd: string; timeoutMs?: number } = { cwd: process.cwd() }
+): { code: number; output: string } {
+  try {
+    const output = execSync(cmd, {
+      cwd: opts.cwd,
+      encoding: "utf-8",
+      stdio: ["pipe", "pipe", "pipe"],
+      timeout: opts.timeoutMs ?? 60 * 1000,
+    });
+    return { code: 0, output };
+  } catch (err) {
+    const e = err as { stdout?: string; stderr?: string; status?: number; message: string };
+    return { code: e.status ?? 1, output: (e.stdout ?? "") + (e.stderr ?? e.message ?? "") };
+  }
+}
+
+/**
+ * Build an isolated sandbox project from a generated project's harness subtree
+ * — `.ai/`, the root AGENTS.md/CLAUDE.md, and each app's harness files plus a
+ * mix.exs stub. Cheap (markdown only) and safe to mutate, so `pns app add` and
+ * `pns validate` negative cases can run without touching the real $SMOKE_DIR.
+ */
+export function makeHarnessSandbox(srcRoot: string, appNames: string[]): string {
+  const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "pns-sandbox-"));
+
+  fs.cpSync(path.join(srcRoot, ".ai"), path.join(sandbox, ".ai"), { recursive: true });
+  for (const f of ["AGENTS.md", "CLAUDE.md"]) {
+    fs.copyFileSync(path.join(srcRoot, f), path.join(sandbox, f));
+  }
+  for (const name of appNames) {
+    const appDir = path.join(sandbox, "apps", name);
+    fs.mkdirSync(appDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(appDir, "mix.exs"),
+      `defmodule ${name}.MixProject do\nend\n`
+    );
+    for (const f of ["AGENTS.md", "CLAUDE.md"]) {
+      const src = path.join(srcRoot, "apps", name, f);
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(appDir, f));
+    }
+  }
+  return sandbox;
 }
