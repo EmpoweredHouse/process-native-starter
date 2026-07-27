@@ -1,5 +1,5 @@
 import { Command } from "commander";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { log } from "../lib/log.js";
@@ -42,13 +42,34 @@ function renderTemplate(content: string, otpApp: string, moduleName: string): st
     .replaceAll("{{OTP_APP}}", otpApp);
 }
 
-function scaffoldApp(repoRoot: string, name: string, kind: AppKind): void {
+function validateAppName(name: string): void {
+  if (!/^[a-z][a-z0-9_]*$/.test(name)) {
+    throw new Error(
+      `Invalid app name '${name}'. Use lower-case letters, numbers, and underscores, ` +
+        "starting with a letter."
+    );
+  }
+}
+
+function scaffoldApp(
+  repoRoot: string,
+  name: string,
+  kind: AppKind,
+  moduleName: string
+): void {
   log.info(`Scaffolding apps/${name} via mix (--scaffold)...`);
-  const cmd =
+  const task = kind === "web" ? "phx.new.web" : "new";
+  const args =
     kind === "web"
-      ? `mix phx.new.web ${name} --no-install`
-      : `mix new apps/${name} --sup`;
-  execSync(cmd, { cwd: repoRoot, stdio: "inherit" });
+      ? [task, name, "--module", moduleName, "--no-install"]
+      : [task, name, "--module", moduleName, "--sup"];
+
+  // Both Mix's umbrella child generator and Phoenix's phx.new.web task expect
+  // to run from the umbrella's apps directory.
+  execFileSync("mix", args, {
+    cwd: path.join(repoRoot, "apps"),
+    stdio: "inherit",
+  });
 }
 
 export function registerAppCommand(program: Command): void {
@@ -69,6 +90,18 @@ export function registerAppCommand(program: Command): void {
     .action((name: string, opts) => {
       log.header(`pns app add ${name}`);
 
+      try {
+        validateAppName(name);
+      } catch (err) {
+        log.error(err instanceof Error ? err.message : String(err));
+        process.exit(1);
+      }
+
+      if (opts.kind && opts.kind !== "backend" && opts.kind !== "web") {
+        log.error(`Invalid app kind '${opts.kind}'. Use 'backend' or 'web'.`);
+        process.exit(1);
+      }
+
       const startDir = opts.root ? path.resolve(opts.root) : process.cwd();
       const repoRoot = findRepoRoot(startDir);
       if (!repoRoot) {
@@ -80,15 +113,24 @@ export function registerAppCommand(program: Command): void {
       }
 
       const appDir = path.join(repoRoot, "apps", name);
+      const moduleName: string = opts.module ?? snakeToPascal(name);
 
       if (opts.scaffold && !fs.existsSync(appDir)) {
-        const kindForScaffold: AppKind = opts.kind === "web" ? "web" : "backend";
+        const kindForScaffold: AppKind =
+          opts.kind ?? (name.endsWith("_web") ? "web" : "backend");
         try {
-          scaffoldApp(repoRoot, name, kindForScaffold);
+          scaffoldApp(repoRoot, name, kindForScaffold, moduleName);
         } catch (err) {
           log.error(
             `--scaffold failed: ${err instanceof Error ? err.message : String(err)}`
           );
+          if (kindForScaffold === "web") {
+            log.info(
+              "The web scaffold requires the Phoenix installer. If Mix reported " +
+                "that 'phx.new.web' could not be found, run: " +
+                "mix archive.install hex phx_new"
+            );
+          }
           process.exit(1);
         }
       }
@@ -96,7 +138,7 @@ export function registerAppCommand(program: Command): void {
       if (!fs.existsSync(appDir)) {
         log.error(
           `apps/${name}/ does not exist. Create it first (e.g. 'mix new apps/${name} --sup' ` +
-            `or 'mix phx.new.web ${name}'), or pass --scaffold.`
+            `or 'cd apps && mix phx.new.web ${name}'), or pass --scaffold.`
         );
         process.exit(1);
       }
@@ -106,8 +148,6 @@ export function registerAppCommand(program: Command): void {
         opts.kind === "backend" || opts.kind === "web"
           ? opts.kind
           : detectKind(appDir);
-      const moduleName: string = opts.module ?? snakeToPascal(name);
-
       log.info(`Kind: ${kind}`);
       log.info(`Module: ${moduleName}`);
 

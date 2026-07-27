@@ -238,7 +238,9 @@ export function expectExists(absPath: string): void {
  */
 export function runCommand(
   cmd: string,
-  opts: { cwd: string; timeoutMs?: number } = { cwd: process.cwd() }
+  opts: { cwd: string; timeoutMs?: number; env?: NodeJS.ProcessEnv } = {
+    cwd: process.cwd(),
+  }
 ): { code: number; output: string } {
   try {
     const output = execSync(cmd, {
@@ -246,6 +248,7 @@ export function runCommand(
       encoding: "utf-8",
       stdio: ["pipe", "pipe", "pipe"],
       timeout: opts.timeoutMs ?? 60 * 1000,
+      env: { ...process.env, ...opts.env },
     });
     return { code: 0, output };
   } catch (err) {

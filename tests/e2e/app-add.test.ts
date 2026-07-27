@@ -114,6 +114,54 @@ describe.skipIf(!bareAvailable())("per-app harness propagation (coffee-bare)", (
     expect(mapRows).toBe(1);
   });
 
+  test("--scaffold runs the web generator safely from the umbrella apps directory", () => {
+    const s = sandbox();
+    const binDir = path.join(s, "test-bin");
+    const invocationFile = path.join(s, "mix-invocation.txt");
+    fs.mkdirSync(binDir);
+    fs.writeFileSync(
+      path.join(binDir, "mix"),
+      [
+        "#!/bin/sh",
+        `printf '%s\\n' \"$PWD\" \"$@\" > ${JSON.stringify(invocationFile)}`,
+        'mkdir -p "$PWD/$2"',
+        'printf "defmodule Placeholder.MixProject do\\nend\\n" > "$PWD/$2/mix.exs"',
+      ].join("\n")
+    );
+    fs.chmodSync(path.join(binDir, "mix"), 0o755);
+
+    const res = runCommand(
+      `node ${JSON.stringify(cli)} app add analytics_web --scaffold --root ${JSON.stringify(s)}`,
+      { cwd: s, env: { PATH: `${binDir}:${process.env.PATH ?? ""}` } }
+    );
+    expect(res.code, res.output).toBe(0);
+
+    const invocation = fs.readFileSync(invocationFile, "utf-8").trim().split("\n");
+    expect(invocation).toEqual([
+      path.join(s, "apps"),
+      "phx.new.web",
+      "analytics_web",
+      "--module",
+      "AnalyticsWeb",
+      "--no-install",
+    ]);
+    expect(fs.existsSync(path.join(s, "apps", "analytics_web", "AGENTS.md"))).toBe(
+      true
+    );
+  });
+
+  test("app add rejects unsafe app names before constructing paths", () => {
+    const s = sandbox();
+    const res = runCommand(
+      `node ${JSON.stringify(cli)} app add ${JSON.stringify("../escaped")} --root ${JSON.stringify(s)}`,
+      { cwd: s }
+    );
+
+    expect(res.code).toBe(1);
+    expect(res.output).toContain("Invalid app name");
+    expect(fs.existsSync(path.join(s, "escaped"))).toBe(false);
+  });
+
   test("validate flags an umbrella app that carries no harness", () => {
     const s = sandbox();
     const appDir = path.join(s, "apps", "orphan");
