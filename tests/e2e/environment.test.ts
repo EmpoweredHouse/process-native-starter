@@ -70,7 +70,7 @@ describe.skipIf(!bareAvailable())("environment (coffee-bare)", () => {
   });
 
   test("community skills installed", () => {
-    for (const slug of ["react-dev", "phoenix-framework", "elixir-pro"]) {
+    for (const slug of ["react-dev", "phoenix", "elixir-pro"]) {
       const skillDir = path.join(ctx.root, ".claude", "skills", slug);
       expectExists(skillDir);
     }

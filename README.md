@@ -10,7 +10,7 @@ TypeScript CLI (`pns`) that bootstraps new Process Native projects with AppUnite
 - **AI engineering harness** — progressive disclosure AGENTS.md architecture, lessons.md, reference docs
 - **Decision records** — ADR/PDR/SDR templates via Accrete
 - **GSD integration** — milestone-driven development with Get Shit Done SDK
-- **Community skills** — react-dev, phoenix-framework, elixir-pro
+- **Community skills** — react-dev, phoenix, elixir-pro
 - **CI/CD** — GitHub Actions with Credo, ESLint, Sobelow, Dialyzer, coverage, E2E
 - **Quality gates** — dependency currency, decision compliance, harness validation
 
