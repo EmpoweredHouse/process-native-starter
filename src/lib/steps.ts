@@ -94,7 +94,7 @@ export async function step5InstallSkills(ctx: StepContext): Promise<void> {
 
   const skills = [
     "https://github.com/softaworks/agent-toolkit --skill react-dev",
-    "https://github.com/vinnie357/claude-skills --skill phoenix-framework",
+    "https://github.com/vinnie357/claude-skills --skill phoenix",
     "https://github.com/sickn33/antigravity-awesome-skills --skill elixir-pro",
   ];
 

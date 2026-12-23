@@ -170,7 +170,7 @@ Installs three skill packs that the generated project relies on:
 | Repo | Skill |
 |------|-------|
 | `softaworks/agent-toolkit` | `react-dev` |
-| `vinnie357/claude-skills` | `phoenix-framework` |
+| `vinnie357/claude-skills` | `phoenix` |
 | `sickn33/antigravity-awesome-skills` | `elixir-pro` |
 
 The `-y` flag is **load-bearing**. Without it the skills CLI prompts for an

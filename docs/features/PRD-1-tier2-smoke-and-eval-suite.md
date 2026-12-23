@@ -111,7 +111,7 @@ This scenario is process-heavy (clear bounded contexts: Order Intake, Roast Sche
 | `git history is clean` | `git log -1 --pretty=%s` matches `chore: bootstrap Process Native project via pns init` (step 10). |
 | `GSD wired` | `.planning/config.json` parseable JSON; `.planning/STATE.md` exists with no `__VAR__` leakage. |
 | `Accrete wired` | `.decisions/` directory present (created by `npx accrete init`). |
-| `community skills installed` | `.claude/skills/react-dev/`, `phoenix-framework/`, `elixir-pro/` all present. |
+| `community skills installed` | `.claude/skills/react-dev/`, `phoenix/`, `elixir-pro/` all present. |
 
 #### `tests/e2e/harness-structure.test.ts` — overlay produces the expected file tree
 
