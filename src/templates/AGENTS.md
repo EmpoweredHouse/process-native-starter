@@ -42,6 +42,7 @@ Use the **Task tool** to spawn subagents for most implementation work. Subagents
 | REST endpoint | `apps/__OTP_APP__/AGENTS.md` - Controllers |
 | React component | `apps/__OTP_APP_WEB__/AGENTS.md` - Components |
 | LiveView | `apps/__OTP_APP_WEB__/AGENTS.md` - LiveView |
+| Add a new umbrella app | Run `pns app add <name>` — seeds the app's AGENTS.md/CLAUDE.md from `.ai/pns/templates/app/` and registers it here. Edit those templates to change what new apps inherit. |
 | Code review | `/review` skill (`.claude/skills/review/`) |
 
 ## Umbrella Map

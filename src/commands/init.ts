@@ -1,24 +1,10 @@
 import { Command } from "commander";
-import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { log } from "../lib/log.js";
 import { ALL_STEPS, type StepContext } from "../lib/steps.js";
 import type { TemplateVars } from "../lib/template.js";
-
-function findStarterRoot(startDir: string): string {
-  let dir = startDir;
-  while (true) {
-    if (fs.existsSync(path.join(dir, "src", "templates")) && fs.existsSync(path.join(dir, "seed"))) {
-      return dir;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) {
-      throw new Error(`Could not locate starter root (no src/templates found above ${startDir})`);
-    }
-    dir = parent;
-  }
-}
+import { findStarterRoot } from "../lib/paths.js";
 
 export function registerInitCommand(program: Command): void {
   program

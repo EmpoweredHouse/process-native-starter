@@ -14,7 +14,8 @@ If you're tempted to write a unit test against `src/lib/template.ts` — don't. 
 - `e2e/harness-structure.test.ts` — AGENTS.md/CLAUDE.md/lessons.md wiring, `@`-ref resolution, progressive disclosure chains.
 - `e2e/hygiene.test.ts` — placeholder leakage scan, no `__KEY__` survives substitution.
 - `e2e/discovery.test.ts` — discovery artifact seeding under `.ai/reference/`, `foundation-prompt.md` mutation.
-- `e2e/lib/assertions.ts` — shared helpers: `getProjectDir`, `walkTextFiles`, `assertNoPlaceholdersAnywhere`, `assertAtRefsResolve`, `assertCommandSucceeds`, the `bareAvailable()` / `discoAvailable()` skip-guards.
+- `e2e/app-add.test.ts` — per-app harness propagation (issue #8): init seeds `.ai/pns/templates/app/`, `pns app add` plants a new app + registers it, `pns validate` flags missing harness / templates and `--fix` backfills. Mutating cases run against an isolated `makeHarnessSandbox` copy, never `$SMOKE_DIR`.
+- `e2e/lib/assertions.ts` — shared helpers: `getProjectDir`, `walkTextFiles` (excludes `.ai/pns/templates`), `assertNoPlaceholdersAnywhere`, `assertAtRefsResolve`, `assertCommandSucceeds`, `runCommand` (captures exit code), `makeHarnessSandbox`, the `bareAvailable()` / `discoAvailable()` skip-guards.
 - `e2e/lib/constants.ts` — `BARE`, `DISCO` project vars and `PLACEHOLDER_KEYS`. **Mirror of `src/lib/template.ts` `TemplateVars` — keep both in sync.**
 - `e2e/fixtures/expected-manifest.json` — golden file for the harness manifest.
 - `fixtures/discovery-sample/` — input fixtures consumed by `--discovery-dir` during the disco bootstrap.
